@@ -12,7 +12,7 @@ const state = {
     temperatura: null,
     pir:         null,
     ldr:         null,
-    distancia:   null
+    ultrassom:   null
   }
 }
 
@@ -134,12 +134,12 @@ function normalizar(valor, min, max) {
 }
 
 function atualizarRadar() {
-  const { temperatura, pir, ldr, distancia } = state.sensores
+  const { temperatura, pir, ldr, ultrassom } = state.sensores
   radarChart.data.datasets[0].data = [
     normalizar(temperatura, 0, 50),       // 0–50°C → 0–100
     pir !== null ? pir * 100 : 0,          // 0 ou 100
     normalizar(ldr, 0, 4095),             // ADC 12 bits
-    normalizar(400 - (distancia ?? 400), 0, 400) // invertido: perto = alto
+    normalizar(400 - (ultrassom ?? 400), 0, 400) // invertido: perto = alto
   ]
   radarChart.update()
 }
@@ -158,13 +158,13 @@ function atualizarGraficoTemp() {
 // Atualiza os cards de sensores
 // ============================================================
 function atualizarCards() {
-  const { temperatura, pir, ldr, distancia } = state.sensores
+  const { temperatura, pir, ldr, ultrassom } = state.sensores
   els.valTemp.textContent = temperatura !== null ? `${temperatura.toFixed(1)} °C` : '-- °C'
   els.valPir.textContent  = pir !== null
     ? (pir ? '⚠ Movimento detectado!' : 'Sem movimento')
     : '--'
   els.valLdr.textContent  = ldr  !== null ? ldr  : '--'
-  els.valDist.textContent = distancia !== null ? `${distancia.toFixed(1)} cm` : '-- cm'
+  els.valDist.textContent = ultrassom !== null ? `${ultrassom.toFixed(1)} cm` : '-- cm'
 
   // Destaque no PIR
   els.valPir.className = 'sensor-value' + (pir ? ' text-danger fw-bold' : '')
@@ -176,7 +176,7 @@ function atualizarCards() {
 function processarMensagem({ topic, message }) {
   const val = parseFloat(message)
 
-  if (topic === 't2/temperatura') {
+  if (topic === 'galpao1/temperatura') {
     if (!isNaN(val)) {
       state.sensores.temperatura = val
       const now  = new Date()
@@ -190,15 +190,15 @@ function processarMensagem({ topic, message }) {
       }
       atualizarGraficoTemp()
     }
-  } else if (topic === 't2/pir') {
+  } else if (topic === 'galpao1/presenca') {
     const pirVal = parseInt(message, 10)
     state.sensores.pir = isNaN(pirVal) ? null : pirVal
     if (pirVal === 1) addLog('Invasão detectada pelo PIR!', 'danger')
-  } else if (topic === 't2/ldr') {
+  } else if (topic === 'galpao1/luminosidade') {
     state.sensores.ldr = isNaN(val) ? null : Math.round(val)
-  } else if (topic === 't2/distancia') {
-    state.sensores.distancia = isNaN(val) ? null : val
-  } else if (topic === 't2/estado') {
+  } else if (topic === 'galpao1/ultrassom') {
+    state.sensores.ultrassom = isNaN(val) ? null : val
+  } else if (topic === 'galpao1/status' || topic === 'galpao1/alarme') {
     const tipoLog = message === 'ALARME' ? 'danger' : message === 'ARMADO' ? 'warning' : 'info'
     addLog(`FSM: ${message}`, tipoLog)
   }
@@ -214,7 +214,7 @@ function setConectado(conectado) {
   state.conectado = conectado
 
   if (!conectado) {
-    state.sensores     = { temperatura: null, pir: null, ldr: null, distancia: null }
+    state.sensores     = { temperatura: null, pir: null, ldr: null, ultrassom: null }
     state.monitoramento = false
     state.servo         = false
     atualizarCards()
@@ -275,8 +275,8 @@ function atualizarBotaoMonit() {
 
 els.btnMonit.addEventListener('click', async () => {
   state.monitoramento = !state.monitoramento
-  const cmd = state.monitoramento ? 'ON' : 'OFF'
-  await window.mqttAPI.publish('t2/cmd/monitoramento', cmd)
+  const cmd = state.monitoramento ? 'ARMAR' : 'DESARMAR'
+  await window.mqttAPI.publish('galpao1/comando/armar', cmd)
   atualizarBotaoMonit()
   addLog(`Monitoramento ${cmd}.`, state.monitoramento ? 'success' : 'info')
 })
@@ -294,7 +294,7 @@ function atualizarBotaoServo() {
 els.btnServo.addEventListener('click', async () => {
   state.servo = !state.servo
   const cmd = state.servo ? 'ON' : 'OFF'
-  await window.mqttAPI.publish('t2/cmd/servo', cmd)
+  await window.mqttAPI.publish('galpao1/comando/servo', cmd)
   atualizarBotaoServo()
   addLog(`Servo-motor ${cmd}.`, state.servo ? 'success' : 'info')
 })

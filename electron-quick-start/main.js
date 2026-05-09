@@ -67,7 +67,7 @@ ipcMain.handle('mqtt:connect', async (_event, { brokerUrl }) => {
 
     mqttClient.once('connect', () => {
       // Subscreve nos tópicos dos sensores
-      const topics = ['t2/temperatura', 't2/pir', 't2/ldr', 't2/distancia', 't2/estado']
+      const topics = ['galpao1/temperatura', 'galpao1/presenca', 'galpao1/luminosidade', 'galpao1/ultrassom', 'galpao1/status', 'galpao1/alarme']
       mqttClient.subscribe(topics, (err) => {
         if (err) {
           console.error('[MQTT] Erro na subscrição:', err.message)
