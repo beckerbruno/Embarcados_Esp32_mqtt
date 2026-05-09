@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' https://cdn.jsdelivr.net;
+                 script-src  'self' https://cdn.jsdelivr.net;
+                 style-src   'self' https://cdn.jsdelivr.net 'unsafe-inline';">
+  <title>T2 – Supervisório MQTT</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        rel="stylesheet">
+  <link href="./styles.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar navbar-dark bg-dark px-3 py-2">
+  <span class="navbar-brand fw-bold fs-5">
+    <i class="bi bi-cpu"></i> Supervisório MQTT – Sistemas Embarcados
+  </span>
+  <span id="status-badge" class="badge bg-danger fs-6">
+    <i class="bi bi-wifi-off"></i> Desconectado
+  </span>
+</nav>
+
+<!-- ===== CONEXÃO ===== -->
+<div class="container-fluid px-3 pt-3 pb-2 border-bottom">
+  <div class="row g-2 align-items-center">
+    <div class="col-auto">
+      <label class="col-form-label fw-semibold">Broker URL:</label>
+    </div>
+    <div class="col-md-4">
+      <input id="broker-url" type="text" class="form-control"
+             value="mqtt://broker.hivemq.com:1883"
+             placeholder="mqtt://broker.hivemq.com:1883">
+    </div>
+    <div class="col-auto">
+      <button id="btn-conectar" class="btn btn-success btn-sm">
+        <i class="bi bi-plug-fill"></i> Conectar
+      </button>
+    </div>
+    <div class="col-auto">
+      <button id="btn-desconectar" class="btn btn-secondary btn-sm" disabled>
+        <i class="bi bi-plug"></i> Desconectar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SENSORES ATUAIS ===== -->
+<div class="container-fluid px-3 py-2 bg-light border-bottom">
+  <div class="row g-3 text-center">
+    <div class="col">
+      <div class="sensor-card">
+        <div class="sensor-icon text-danger"><i class="bi bi-thermometer-half"></i></div>
+        <div class="sensor-label">Temperatura</div>
+        <div id="val-temp" class="sensor-value">-- °C</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="sensor-card">
+        <div class="sensor-icon text-warning"><i class="bi bi-person-walking"></i></div>
+        <div class="sensor-label">PIR (Movimento)</div>
+        <div id="val-pir" class="sensor-value">--</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="sensor-card">
+        <div class="sensor-icon text-info"><i class="bi bi-brightness-high"></i></div>
+        <div class="sensor-label">LDR (Luminosidade)</div>
+        <div id="val-ldr" class="sensor-value">--</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="sensor-card">
+        <div class="sensor-icon text-primary"><i class="bi bi-soundwave"></i></div>
+        <div class="sensor-label">Distância</div>
+        <div id="val-dist" class="sensor-value">-- cm</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== GRÁFICOS ===== -->
+<div class="container-fluid px-3 py-3">
+  <div class="row g-3">
+
+    <!-- Gráfico Radar -->
+    <div class="col-md-5">
+      <div class="card h-100">
+        <div class="card-header fw-semibold">
+          <i class="bi bi-diagram-3"></i> Radar dos Sensores
+        </div>
+        <div class="card-body d-flex align-items-center justify-content-center">
+          <canvas id="chart-radar"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráfico Temperatura -->
+    <div class="col-md-7">
+      <div class="card h-100">
+        <div class="card-header fw-semibold">
+          <i class="bi bi-graph-up"></i> Histórico de Temperatura
+          <span class="text-muted small">(últimas 30 leituras)</span>
+        </div>
+        <div class="card-body">
+          <canvas id="chart-temperatura"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== BOTÕES DE CONTROLE ===== -->
+<div class="container-fluid px-3 pb-2">
+  <div class="row g-2">
+    <div class="col-auto">
+      <button id="btn-monitoramento" class="btn btn-outline-success btn-sm" disabled>
+        <i class="bi bi-play-circle"></i> Monitoramento: OFF
+      </button>
+    </div>
+    <div class="col-auto">
+      <button id="btn-servo" class="btn btn-outline-primary btn-sm" disabled>
+        <i class="bi bi-arrow-repeat"></i> Servo: OFF
+      </button>
+    </div>
+    <div class="col-auto">
+      <button id="btn-salvar" class="btn btn-outline-warning btn-sm" disabled>
+        <i class="bi bi-floppy"></i> Salvar Temperatura
+      </button>
+    </div>
+    <div class="col-auto ms-auto">
+      <button id="btn-ajuda" class="btn btn-outline-info btn-sm">
+        <i class="bi bi-question-circle"></i> Ajuda
+      </button>
+    </div>
+    <div class="col-auto">
+      <button id="btn-fechar" class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-x-circle"></i> Fechar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LOG DE EVENTOS ===== -->
+<div class="container-fluid px-3 pb-3">
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center py-1">
+      <span class="fw-semibold small"><i class="bi bi-list-ul"></i> Log de Eventos</span>
+      <button id="btn-limpar-log" class="btn btn-link btn-sm py-0">Limpar</button>
+    </div>
+    <div id="log-container" class="card-body p-0">
+      <ul id="log-list" class="list-group list-group-flush log-list"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL AJUDA ===== -->
+<div class="modal fade" id="modal-ajuda" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-white">
+        <h5 class="modal-title"><i class="bi bi-info-circle"></i> Como usar o Supervisório</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <h6>Conexão</h6>
+        <p>Informe a URL do broker MQTT e clique em <strong>Conectar</strong>.
+           O broker padrão é o público <code>broker.hivemq.com</code>.</p>
+
+        <h6>Gráfico Radar</h6>
+        <p>Exibe o estado atual de todos os sensores normalizado de 0–100%.
+           Temperatura mapeada de 0–50 °C; LDR de 0–4095; Distância de 0–400 cm (invertido).</p>
+
+        <h6>Gráfico de Temperatura</h6>
+        <p>Exibe as últimas <strong>30 leituras</strong> de temperatura em formato de barras.</p>
+
+        <h6>Controles</h6>
+        <ul>
+          <li><strong>Monitoramento ON/OFF</strong> – liga/desliga a leitura dos sensores no ESP32.</li>
+          <li><strong>Servo ON/OFF</strong> – inicia/para a varredura automática do servo-motor.</li>
+          <li><strong>Salvar Temperatura</strong> – exporta as temperaturas registradas para um arquivo <code>.txt</code> no formato: <em>data, hora, temperatura</em>.</li>
+        </ul>
+
+        <h6>Tópicos MQTT utilizados</h6>
+        <table class="table table-sm table-bordered">
+          <thead><tr><th>Tópico</th><th>Direção</th><th>Descrição</th></tr></thead>
+          <tbody>
+            <tr><td><code>t2/temperatura</code></td><td>ESP32 → PC</td><td>Temperatura em °C</td></tr>
+            <tr><td><code>t2/pir</code></td><td>ESP32 → PC</td><td>0 = sem movimento, 1 = movimento</td></tr>
+            <tr><td><code>t2/ldr</code></td><td>ESP32 → PC</td><td>Luminosidade ADC (0–4095)</td></tr>
+            <tr><td><code>t2/distancia</code></td><td>ESP32 → PC</td><td>Distância em cm</td></tr>
+            <tr><td><code>t2/cmd/monitoramento</code></td><td>PC → ESP32</td><td>"ON" / "OFF"</td></tr>
+            <tr><td><code>t2/cmd/servo</code></td><td>PC → ESP32</td><td>"ON" / "OFF"</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<!-- Lógica da aplicação -->
+<script src="./renderer.js"></script>
+</body>
+</html>

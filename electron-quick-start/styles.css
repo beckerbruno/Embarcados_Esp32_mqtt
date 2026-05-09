@@ -1,0 +1,62 @@
+/* ============================================================
+   Estilos do Supervisório MQTT
+   ============================================================ */
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background-color: #f8f9fa;
+  overflow-x: hidden;
+}
+
+/* --- Cards de sensor --- */
+.sensor-card {
+  padding: 10px 6px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.sensor-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.sensor-label {
+  font-size: 0.75rem;
+  color: #6c757d;
+  margin: 2px 0;
+}
+
+.sensor-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #212529;
+}
+
+/* --- Log de eventos --- */
+.log-list {
+  max-height: 130px;
+  overflow-y: auto;
+  font-family: 'Consolas', monospace;
+}
+
+.log-list .list-group-item {
+  font-size: 0.78rem;
+  border-left: none;
+  border-right: none;
+}
+
+/* --- Gráficos --- */
+#chart-radar {
+  max-height: 260px;
+  max-width: 320px;
+}
+
+#chart-temperatura {
+  max-height: 280px;
+}
+
+/* --- Navbar badge --- */
+.navbar-brand {
+  user-select: none;
+}

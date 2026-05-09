@@ -1,0 +1,17 @@
+{
+  "name": "t2-mqtt-supervisorio",
+  "version": "1.0.0",
+  "description": "Supervisório MQTT – Sistemas Embarcados T2",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "PUCRS",
+  "license": "MIT",
+  "dependencies": {
+    "mqtt": "^5.10.1"
+  },
+  "devDependencies": {
+    "electron": "^41.2.0"
+  }
+}
